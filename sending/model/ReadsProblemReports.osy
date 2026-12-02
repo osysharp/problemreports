@@ -1,0 +1,4 @@
+namespace Osysharp.ProblemReports.Sending;
+
+/// Who reads the delivery log — whoever sends, until the app says.
+virtual policy ReadsProblemReports => SendsProblemReports;

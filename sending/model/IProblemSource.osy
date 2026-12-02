@@ -1,0 +1,9 @@
+namespace Osysharp.ProblemReports.Sending;
+
+using Osysharp.ProblemReports;
+
+/// What a problem's report says. Implemented by the reporting app.
+public interface IProblemSource {
+  /// The problem `key` as it now is — or null when it is gone, and nothing is sent for it.
+  ProblemReport? ReportOf(string key);
+}

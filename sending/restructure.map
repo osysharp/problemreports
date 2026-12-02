@@ -1,0 +1,10 @@
+# restructure.map — written by `osy restructure --apply`: old key -> new key, one line per moved declaration.
+# Read by the deploy and by repository checks that key by name. Keep it until the deployed move has passed them.
+Osysharp.ProblemReports.Sending.AttemptProblemReport -> Osysharp.ProblemReports.Sending.ProblemReportDelivery.Attempt
+Osysharp.ProblemReports.Sending.ClipReport -> Osysharp.ProblemReports.Sending.ProblemReportDelivery.Clip
+Osysharp.ProblemReports.Sending.ProblemReceiverAddress -> Osysharp.ProblemReports.Sending.ProblemReportDelivery.ReceiverAddress
+Osysharp.ProblemReports.Sending.ProblemReceiverConfigured -> Osysharp.ProblemReports.Sending.ProblemReportDelivery.ReceiverConfigured
+Osysharp.ProblemReports.Sending.ProblemReportLine -> Osysharp.ProblemReports.Sending.ProblemReportDelivery.Line
+Osysharp.ProblemReports.Sending.ProblemReportOwed -> Osysharp.ProblemReports.Sending.ProblemReportDelivery.MarkOwed
+Osysharp.ProblemReports.Sending.ProblemReportWait -> Osysharp.ProblemReports.Sending.ProblemReportDelivery.Wait
+Osysharp.ProblemReports.Sending.SendOwedProblemReports -> Osysharp.ProblemReports.Sending.ProblemReportDelivery.SendOwed

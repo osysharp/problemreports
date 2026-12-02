@@ -1,0 +1,8 @@
+namespace Osysharp.ProblemReports.Sending;
+
+/// Where the report of one problem is. ⚠ APPEND-ONLY: the ordinals are stored.
+public enum ProblemReportState {
+  /// The problem moved since the receiver last took its report.
+  [Label("Owed")] Owed,
+  [Label("Delivered")] Delivered
+}

@@ -1,0 +1,17 @@
+namespace Osysharp.ProblemReports.Sending;
+
+/// `app.ProblemReporting = new ProblemReportingSetup { … };` — what a problem's report says and where the receiver is.
+[AppSetting("ProblemReporting")]
+public class ProblemReportingSetup {
+  /// What a problem's report says, asked when it is sent. Null: nothing is sent.
+  public IProblemSource? Source;
+  /// The receiver's problems route, `https://desk.example/api/rest/v1/problems` — the request goes to `<ReceiverUrl>/<key>`.
+  /// Give it the value of an environment setting (`Config.<Name>`), never a literal: which receiver an environment reports
+  /// to is deployment configuration. "" reports nowhere.
+  public string ReceiverUrl = "";
+  /// At most this many reports are sent in one pass.
+  public int PerPass = 20;
+  /// The wait after the first failed try; each wait after it doubles, never longer than `LongestWait`.
+  public TimeSpan FirstWait = TimeSpan.FromMinutes(1);
+  public TimeSpan LongestWait = TimeSpan.FromHours(1);
+}

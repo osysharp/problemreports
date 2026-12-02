@@ -1,0 +1,80 @@
+# restructure.plan — Osysharp.ProblemReports.Sending
+# Written by `osy restructure --plan`. It changes no source: review it in a diff, then choose
+#   a home: add `pin <Name> -> <Type>` under "pins";
+#   a name: edit the third column of its line in the rename list;
+#   a class or an actor stays a type where it is: add `keep <Name>` under "pins".
+# Run `osy restructure --plan` again: it keeps your lines and checks each one.
+# `osy restructure --apply` moves exactly the rows below, and refuses a plan the code no longer gives.
+#
+# folder: the whole package
+# 14 declarations: 8 given a home (1 as instance members, 0 beside their type), 0 tied, 0 with no home, 6 stay.
+# names: 8 renamed, 0 need a name, 0 keep theirs.
+
+## dependents — 1 project uses the package: read for what they name, rewritten by --apply, checked and tested with it
+../../admin             app
+
+## docs — 2 pages read, 4 osy samples: rewritten by --apply through the same map; a part of a sample that does not parse is left as it is
+../../Docs/reference/http/problem-reports-kit.md
+README.md
+# left untouched, does not parse as Osy#: ../../Docs/reference/http/problem-reports-kit.md:56
+# left untouched, does not parse as Osy#: ../../Docs/reference/http/problem-reports-kit.md:73
+# left untouched, does not parse as Osy#: ../../Docs/reference/http/problem-reports-kit.md:79
+# left untouched, does not parse as Osy#: README.md:11
+
+## prose that may name a moved declaration — bare words, not rewritten: read each, and rewrite the ones that mean it
+# ../../Docs/reference/http/problem-reports-kit.md:17: ProblemReportOwed
+# ../../Docs/reference/http/problem-reports-kit.md:17: SendOwedProblemReports
+# ../../Docs/reference/http/problem-reports-kit.md:18: ProblemReceiverAddress
+# ../../Docs/reference/http/problem-reports-kit.md:18: ProblemReceiverConfigured
+# ../../Docs/reference/http/problem-reports-kit.md:18: ProblemReportLine
+# model/Sending.osy:15: ProblemReportOwed
+# model/Sending.osy:16: SendOwedProblemReports
+
+## homes — name, kind, home, as; why; how many references name it
+AttemptProblemReport       function  -> ProblemReportDelivery instance (d)        # first parameter · 1 reference in 1 file
+ClipReport                 function  -> ProblemReportDelivery static              # its users · 5 references in 1 file
+ProblemReceiverAddress     function  -> ProblemReportDelivery static              # its users · 4 references in 2 files
+ProblemReceiverConfigured  function  -> ProblemReportDelivery static              # its users · 4 references in 3 files
+ProblemReportLine          function  -> ProblemReportDelivery static              # names it most · 3 references in 2 files
+ProblemReportOwed          function  -> ProblemReportDelivery static              # names it most · 2 references in 2 files
+ProblemReportWait          function  -> ProblemReportDelivery static              # its users · 1 reference in 1 file
+SendOwedProblemReports     function  -> ProblemReportDelivery static              # names it most · 8 references in 2 files
+
+## files — each goes to a file of its own, named after it, beside the one it leaves (the layout: a file is about one thing)
+SendsProblemReports        policy    -> model/SendsProblemReports.osy # from model/Sending.osy
+ReadsProblemReports        policy    -> model/ReadsProblemReports.osy # from model/Sending.osy
+ProblemReportingSetup      class     -> model/ProblemReportingSetup.osy # from model/Sending.osy
+IProblemSource             interface -> model/IProblemSource.osy # from model/Sending.osy
+ProblemReportState         enum      -> model/ProblemReportState.osy # from model/Sending.osy
+ProblemReportDelivery      entity    -> model/ProblemReportDelivery.osy # from model/Sending.osy
+
+## stays
+IProblemSource             interface # an interface stays its own type
+ProblemReportDelivery      entity    # a type of its own
+ProblemReportState         enum      # an enum keeps its name and place (it may type a stored field)
+ProblemReportingSetup      class     # its full name is a stored key — `Osysharp.ProblemReports.Sending.ProblemReportingSetup.<Field>` keys the organization's policy rules and their exceptions — and no migration line renames one
+ReadsProblemReports        policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+SendsProblemReports        policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+
+## ties — nothing is guessed: each stays where it is until you pin it
+
+## no home — nothing ties it to one of the folder's types; it stays
+
+## could be instance — its first parameter is its home, but it is published by name, a saga undo calls it, it has overloads or a caller passes null, so it stays static
+
+## could be private — every reference is inside its home; the tool never narrows, a reviewer may
+AttemptProblemReport
+ClipReport
+ProblemReportWait
+
+## pins
+
+## rename list — old name, the tool's proposal, the name it gets. Edit the third column to choose another.
+AttemptProblemReport       d.AttemptProblemReport                           d.Attempt                                        # yours
+ClipReport                 ProblemReportDelivery.ClipReport                 ProblemReportDelivery.Clip                       # yours
+ProblemReceiverAddress     ProblemReportDelivery.ReceiverAddress            ProblemReportDelivery.ReceiverAddress
+ProblemReceiverConfigured  ProblemReportDelivery.ReceiverConfigured         ProblemReportDelivery.ReceiverConfigured
+ProblemReportLine          ProblemReportDelivery.ProblemReportLine          ProblemReportDelivery.Line                       # needs a name: one word (candidate `Line`); yours
+ProblemReportOwed          ProblemReportDelivery.ProblemReportOwed          ProblemReportDelivery.MarkOwed                   # needs a name: one word (candidate `Owed`); yours
+ProblemReportWait          ProblemReportDelivery.ProblemReportWait          ProblemReportDelivery.Wait                       # needs a name: one word (candidate `Wait`); yours
+SendOwedProblemReports     ProblemReportDelivery.SendOwedProblemReports     ProblemReportDelivery.SendOwed                   # yours

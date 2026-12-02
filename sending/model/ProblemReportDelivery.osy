@@ -1,0 +1,162 @@
+namespace Osysharp.ProblemReports.Sending;
+
+/// One problem's report to the receiver: whether one is owed, and what the receiver answered last.
+entity ProblemReportDelivery {
+  /// The reporter's key for the problem.
+  [Required, Unique, MaxLength(100)] string Key;
+  ProblemReportState State = ProblemReportState.Owed;
+  /// When the report became owed.
+  [Required] DateTime OwedSince;
+  /// Tries since it was last delivered, and when the next is due (null: now).
+  int Attempts = 0;
+  DateTime? NextAttemptAt;
+  DateTime? DeliveredAt;
+  /// How many reports of it the receiver took.
+  int Delivered = 0;
+  /// Where the receiver keeps it, as its last receipt said.
+  [MaxLength(200)] string? Reference;
+  [MaxLength(500)] string? Link;
+  /// What the receiver said the last time it refused, or why it could not be reached — clipped.
+  [MaxLength(2000)] string? LastFailure;
+  DateTime? LastFailedAt;
+
+  security {
+    allow read when ReadsProblemReports;
+    allow read, create, update, delete when SendsProblemReports;
+  }
+
+  private static string Clip(string? s, int n) { var v = s ?? ""; return v.Length > n ? v.Substring(0, n) : v; }
+
+  /// The receiver's problems route as this environment sets it, without a trailing slash; "" when none is set.
+  public static string ReceiverAddress() {
+    var root = App.Setting<ProblemReportingSetup>().ReceiverUrl.Trim();
+    return root.EndsWith("/") ? root.Substring(0, root.Length - 1) : root;
+  }
+
+  /// Whether reports are sent from here: the receiver's address and its key both have values.
+  public static bool ReceiverConfigured() {
+    return ReceiverAddress() != "" && Security.IsSecretSet("ProblemReceiverKey");
+  }
+
+  /// Mark the problem `key` as owed a report — call it wherever the problem moves. Idempotent: a problem already owed
+  /// stays owed once.
+  [Authorize(SendsProblemReports)]
+  public static void MarkOwed(string key) {
+    var k = key.Trim();
+    if (k == "" || k.Length > 100) { throw new ValidationException("A problem's key is 1 to 100 characters."); }
+    var d = ProblemReportDelivery.FirstOrDefault(x => x.Key == k);
+    if (d == null) {
+      new ProblemReportDelivery { Key = k, State = ProblemReportState.Owed, OwedSince = DateTime.UtcNow };
+      return;
+    }
+    if (d!.State == ProblemReportState.Delivered) {
+      d!.State = ProblemReportState.Owed;
+      d!.OwedSince = DateTime.UtcNow;
+      d!.Attempts = 0;
+      d!.NextAttemptAt = null;
+    }
+  }
+
+  /// How long to wait after the Nth failed try: `FirstWait`, doubling, at most `LongestWait`.
+  private static TimeSpan Wait(int attempts) {
+    var setup = App.Setting<ProblemReportingSetup>();
+    var wait = setup.FirstWait;
+    for (var i = 1; i < attempts && wait < setup.LongestWait; i++) { wait = wait + wait; }
+    return wait > setup.LongestWait ? setup.LongestWait : wait;
+  }
+
+  /// Put one owed report. Answers false when the receiver could not be reached at all (no answer, or a 5xx).
+  [SuppressWarning("reliability-outbound-call-unguarded")]
+  private bool Attempt(IProblemSource source, DateTime now) {
+    var report = source.ReportOf(this.Key);
+    if (report == null) {
+      // Gone at the source: nothing to tell.
+      this.State = ProblemReportState.Delivered;
+      this.Attempts = 0;
+      this.NextAttemptAt = null;
+      return true;
+    }
+    this.Attempts = this.Attempts + 1;
+    report!.Key = this.Key;
+    var headers = new Dictionary<string, string>();
+    headers.Add("X-API-Key", Secret.ProblemReceiverKey);
+    string? failure = null;
+    var reached = true;
+    try {
+      var body = JsonSerializer.Serialize(new ProblemReportBody { Report = report! });
+      var response = Http.Put(ReceiverAddress() + "/" + Uri.EscapeDataString(this.Key), body, "application/json", headers);
+      if (response.IsSuccess) {
+        var receipt = JsonSerializer.Deserialize<ProblemReportReceipt>(response.Body);
+        if (this.LastFailure != null) {
+          Log.Information("The problem receiver took the report of {Problem} again after: {Failure}", this.Key, this.LastFailure);
+        }
+        this.State = ProblemReportState.Delivered;
+        this.DeliveredAt = now;
+        this.Delivered = this.Delivered + 1;
+        this.Attempts = 0;
+        this.NextAttemptAt = null;
+        this.Reference = Clip(receipt.Reference, 200);
+        this.Link = Clip(receipt.Link, 500);
+        this.LastFailure = null;
+        return true;
+      }
+      failure = $"HTTP {response.StatusCode}: {Clip(response.Body, 1500)}";
+      reached = response.StatusCode < 500;
+    } catch (Exception e) {
+      // No answer — DNS, TLS, a timeout, or the egress guard.
+      failure = Clip(e.Message, 1500);
+      reached = false;
+    }
+    // Said once when a report starts failing, not on every retry.
+    if (this.Attempts == 1) {
+      Log.Warning("The problem receiver did not take the report of {Problem}: {Failure}. Trying again on a widening wait.", this.Key, failure);
+    }
+    this.LastFailure = Clip(failure, 2000);
+    this.LastFailedAt = now;
+    this.NextAttemptAt = now + Wait(this.Attempts);
+    return reached;
+  }
+
+  /// Send what is owed and due, oldest first, at most `PerPass` — call it from the reporter's own schedule. Never throws
+  /// for a receiver that refuses or is down. Answers how many reports the receiver took; 0, sending nothing, while the
+  /// receiver is not configured or no `Source` is set.
+  [Authorize(SendsProblemReports)]
+  public static int SendOwed() {
+    var setup = App.Setting<ProblemReportingSetup>();
+    if (setup.Source == null || !ReceiverConfigured()) { return 0; }
+    var now = DateTime.UtcNow;
+    var due = ProblemReportDelivery
+      .Where(d => d.State == ProblemReportState.Owed && (d.NextAttemptAt == null || d.NextAttemptAt <= now))
+      .OrderBy(d => d.OwedSince).Take(setup.PerPass).ToList();
+    var took = 0;
+    foreach (var d in due) {
+      var before = d.Delivered;
+      var reached = d.Attempt(setup.Source!, now);
+      if (d.Delivered > before) { took = took + 1; }
+      if (!reached) {
+        // The receiver is down: everything owed waits as long as the call that got no answer, so the next pass tries
+        // the oldest again and the wait widens for the receiver, not per problem.
+        var until = d.NextAttemptAt;
+        var waiting = ProblemReportDelivery
+          .Where(x => x.State == ProblemReportState.Owed && x.Key != d.Key && (x.NextAttemptAt == null || x.NextAttemptAt < until))
+          .ToList();
+        foreach (var x in waiting) { x.NextAttemptAt = until; }
+        break;
+      }
+    }
+    return took;
+  }
+
+  /// What a problem's report is, in a line for the reporter's own page: where the receiver keeps it, or what is owed and
+  /// why. "" when it was never owed.
+  public static string Line(string key) {
+    var d = ProblemReportDelivery.FirstOrDefault(x => x.Key == key);
+    if (d == null) { return ""; }
+    var where = d!.Reference == null || d!.Reference == "" ? "" : " " + d!.Reference;
+    if (d!.State == ProblemReportState.Delivered) { return "Reported" + (where == "" ? "." : ":" + where + "."); }
+    if (!ReceiverConfigured()) { return "Owed: no problem receiver is configured here, so it is kept until one is."; }
+    return d!.LastFailure == null
+      ? "Owed" + (where == "" ? "" : " (" + where.Trim() + ")") + ": it goes with the next pass."
+      : $"Owed{(where == "" ? "" : " (" + where.Trim() + ")")}, tried {d!.Attempts}×: {d!.LastFailure}";
+  }
+}

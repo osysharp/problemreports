@@ -46,7 +46,7 @@ public void JobFailed(string name, string error) {
   var job = FailedJob.FirstOrDefault(j => j.Name == name) ?? new FailedJob { Name = name };
   job.Failures = job.Failures + 1;
   job.LastError = error;
-  ProblemReportOwed(name);
+  ProblemReportDelivery.MarkOwed(name);
   UnitOfWork.Commit();
 }
 

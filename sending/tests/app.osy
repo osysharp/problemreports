@@ -7,6 +7,6 @@ app ProblemReportsSendingKitTests {
   use Osysharp.Identity@0;
   use Osysharp.ProblemReports@0;
   // The logbook's address is this environment's setting, so the host is the app's to grant.
-  use Osysharp.ProblemReports.Sending@0 { egress "*"; secret "ProblemReceiverKey"; }
+  use Osysharp.ProblemReports.Sending@1 { egress "*"; secret "ProblemReceiverKey"; }
   use Osysharp.Http;
 }

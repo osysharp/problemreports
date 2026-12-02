@@ -1,0 +1,25 @@
+namespace Osysharp.ProblemReports.Sending;
+
+// THE REPORTING SIDE — an app that tells a receiver about its problems.
+//
+// The app says what a problem's report is, where the receiver is, and when to send:
+//     app.Config  = [new Setting("ProblemReceiverUrl") { Default = "" }];   // its value per environment
+//     app.Secrets = [new Secret("ProblemReceiverKey")];                       // the receiver's key for this app
+//     app.ProblemReporting = new ProblemReportingSetup { Source = new JobProblems(), ReceiverUrl = Config.ProblemReceiverUrl };
+//     use Osysharp.ProblemReports.Sending@1 { egress "*"; secret "ProblemReceiverKey"; }   // or the receiver's host
+//     policy SendsProblemReports => IsOperator;      // who queues and sends (its schedule runs as one of them)
+//     ProblemReportDelivery.MarkOwed(job.Id.ToString());   // wherever a problem moves
+//     ProblemReportDelivery.SendOwed();                     // from its own schedule
+//
+// ⚑ OWED FIRST, SENT LATER. Marking a problem owed is one row, inside the work that moved it; nothing there calls the
+//   receiver. `ProblemReportDelivery.SendOwed` asks the source for each owed problem's report AS IT NOW IS and puts it, so a
+//   problem that moved three times between two passes is sent once, and a report that overtakes another leaves the
+//   receiver right.
+// ⚑ NEVER GIVEN UP ON. A refusal, or no answer, is kept on the delivery in the receiver's own words and tried again on a
+//   widening wait. The first call in a pass that gets no answer (or a 5xx) ends the pass, and everything else due
+//   waits as long as it: a receiver that is down costs one call per wait, and the wait widens for the receiver.
+// ⚑ OFF UNTIL CONFIGURED. With no `ReceiverUrl` or no value for the secret `ProblemReceiverKey`, nothing is sent and
+//   nothing fails: what is owed is kept here, and goes once both are set.
+
+/// Who queues and sends this app's problem reports — nobody, until the app says.
+virtual policy SendsProblemReports => false;
