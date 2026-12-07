@@ -8,7 +8,7 @@ side are in `Osysharp.ProblemReports`; this kit adds what only a reporter needs:
 ## Use it
 
 ```osy
-use Osysharp.ProblemReports@0;
+use Osysharp.ProblemReports@1;
 use Osysharp.ProblemReports.Sending@1 { egress "*"; secret "ProblemReceiverKey"; }   // or the receiver's host
 
 app.Config  = [ new Setting("ProblemDeskUrl") { Default = "" } ];   // set per environment; "" reports nowhere

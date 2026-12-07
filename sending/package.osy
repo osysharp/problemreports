@@ -10,11 +10,11 @@
 // ⚑ IT NEVER FAILS OR SLOWS THE REPORTER. A refusal is kept on the delivery and tried again on a widening wait, never given
 //   up on. A receiver that does not answer ends the pass and holds back everything owed for as long as that call's wait.
 package Osysharp.ProblemReports.Sending {
-  version     "1.0.0";
-  minPlatform "0.27.0";
+  version     "1.1.0";
+  minPlatform "0.28.0";
   summary     "the reporting side of Osysharp.ProblemReports — mark a problem owed inside the work that moved it, and send what is owed from your own schedule, each report as the problem now is; widening retries that never give up and never slow the reporter, a receiver that is down costing one call per wait, off until the receiver's address and key are set, and a line per problem for your own page.";
   model "model/**/*.osy";
-  use Osysharp.ProblemReports@0;
+  use Osysharp.ProblemReports@1;
   use Osysharp.Identity@0;
   // Each report is sent with `Http.Put`.
   use Osysharp.Http;

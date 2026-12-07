@@ -5,7 +5,7 @@ app ProblemReportsSendingKitTests {
   model "model/**/*.osy";
   tests "**/*.test.osy";
   use Osysharp.Identity@0;
-  use Osysharp.ProblemReports@0;
+  use Osysharp.ProblemReports@1;
   // The logbook's address is this environment's setting, so the host is the app's to grant.
   use Osysharp.ProblemReports.Sending@1 { egress "*"; secret "ProblemReceiverKey"; }
   use Osysharp.Http;
