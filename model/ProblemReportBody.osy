@@ -1,0 +1,6 @@
+namespace Osysharp.ProblemReports;
+
+/// The request body: the receiving endpoint takes the report as its `report` parameter.
+public class ProblemReportBody {
+  public ProblemReport Report = new ProblemReport();
+}

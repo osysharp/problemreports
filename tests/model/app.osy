@@ -83,6 +83,6 @@ app.Apis = [
   new RestApi("Problems") {
     Route = "problems",
     Auth = new ApiAuth { ApiKey = true },
-    Endpoints = [ new Endpoint(ReceiveProblemReport) { Method = HttpMethod.Put, Path = "/{key}" } ],
+    Endpoints = [ new Endpoint(ProblemReport.Receive) { Name = "ReceiveProblemReport", Method = HttpMethod.Put, Path = "/{key}" } ],
   },
 ];

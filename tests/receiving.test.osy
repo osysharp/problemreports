@@ -56,8 +56,8 @@ void only_a_principal_the_receiver_admits_may_report() {
 [Test(Observatory)]
 void a_report_without_its_title_or_under_another_key_is_refused() {
   runas (Watcher) {
-    Assert.Throws<ValidationException>(() => ReceiveProblemReport("dome-1", new ProblemReport { Key = "dome-1", Title = " " }));
-    Assert.Throws<ValidationException>(() => ReceiveProblemReport("dome-1", new ProblemReport { Key = "dome-2", Title = "The dome" }));
-    Assert.Throws<ValidationException>(() => ReceiveProblemReport(" ", new ProblemReport { Title = "The dome" }));
+    Assert.Throws<ValidationException>(() => ProblemReport.Receive("dome-1", new ProblemReport { Key = "dome-1", Title = " " }));
+    Assert.Throws<ValidationException>(() => ProblemReport.Receive("dome-1", new ProblemReport { Key = "dome-2", Title = "The dome" }));
+    Assert.Throws<ValidationException>(() => ProblemReport.Receive(" ", new ProblemReport { Title = "The dome" }));
   }
 }

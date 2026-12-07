@@ -5,5 +5,5 @@ app ProblemReportsKitTests {
   model "model/**/*.osy";
   tests "**/*.test.osy";
   use Osysharp.Identity@0;
-  use Osysharp.ProblemReports@0;
+  use Osysharp.ProblemReports@1;
 }

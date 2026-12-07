@@ -71,33 +71,22 @@ public class ProblemReport {
 
   /// Every step the reporter recorded, oldest first. A receiver keeps each once, by its `Id`.
   public List<ProblemReportStep> Steps = [];
-}
 
-/// One step of a problem, as its reporter recorded it.
-public class ProblemReportStep {
-  /// The reporter's id for the step — a report that carries it again adds nothing.
-  public string Id = "";
-  /// "Opened", "Recurred", "Triaged", "FixCommitted", "Released", "VerifiedGone", "Regressed" — the reporter's word.
-  public string Kind = "";
-  public DateTime At;
-  /// Who took it, in kind: "Person", "Agent", "Platform".
-  public string Actor = "";
-  /// Who took it, by name.
-  public string? By;
-  public string? Detail;
-}
+  /// Whether this app takes problem reports — its `Receiver` is set.
+  public static bool TakenHere() { return App.Setting<ProblemReportsSetup>().Receiver != null; }
 
-/// What a receiver answers a report with.
-public class ProblemReportReceipt {
-  /// The receiver's own name for the record the problem is on — a ticket number, an issue id.
-  public string Reference = "";
-  /// Whether this report made the record (the first report of its key).
-  public bool Created;
-  /// Where the receiver shows it.
-  public string Link = "";
-}
-
-/// The request body: the receiving endpoint takes the report as its `report` parameter.
-public class ProblemReportBody {
-  public ProblemReport Report = new ProblemReport();
+  /// PUT /{key} — a reporter reports the problem `key` as it now is. Route it on the app's REST API.
+  [Authorize(ReportsProblems)]
+  public static ProblemReportReceipt Receive(string key, ProblemReport report) {
+    var receiver = App.Setting<ProblemReportsSetup>().Receiver;
+    if (receiver == null) {
+      throw new NotFoundException("This app takes no problem reports: it names no receiver (`app.ProblemReports = new ProblemReportsSetup { Receiver = … }`).");
+    }
+    var k = key.Trim();
+    if (k == "" || k.Length > 100) { throw new ValidationException("Name the problem in the path: the reporter's own key for it, at most 100 characters."); }
+    if (report.Key != "" && report.Key.Trim() != k) { throw new ValidationException("The report's key is not the one in the path."); }
+    if (report.Title.Trim() == "") { throw new ValidationException("A problem report needs its title."); }
+    report.Key = k;
+    return receiver!.Receive(report);
+  }
 }

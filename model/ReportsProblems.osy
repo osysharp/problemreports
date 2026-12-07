@@ -1,0 +1,19 @@
+namespace Osysharp.ProblemReports;
+
+// THE RECEIVING SIDE — an app that takes problem reports from another.
+//
+// The app says three things:
+//     policy ReportsProblems => RoleGrant.Any(g => g.Member == user && g.Role == AppRole.Reporter);   // who may report
+//     app.ProblemReports = new ProblemReportsSetup { Receiver = new DeskProblems() };                 // what a report becomes
+//     new RestApi("Problems") { Route = "problems", Auth = new ApiAuth { ApiKey = true },
+//       Endpoints = [new Endpoint(ProblemReport.Receive) { Name = "ReceiveProblemReport", Method = HttpMethod.Put, Path = "/{key}" }] }
+//
+// ⚑ WHO REPORTS IS THE RECEIVER'S DATA, NOT ITS SOURCE. The reporter calls as a principal the receiver's admin made
+//   (an integration with an API key) and granted the role `ReportsProblems` names. Which system that is, and its key,
+//   live on the receiver's environment — nothing in either app's source names the other.
+// ⚑ ONE KEY, ONE RECORD. `ProblemReport.Receive` checks the key and the title and hands the report to the receiver;
+//   making the record the first time and updating it after is the receiver's promise, and the kit's tests hold an
+//   example receiver to it.
+
+/// Who may report problems to this app — nobody, until the app says.
+virtual policy ReportsProblems => false;

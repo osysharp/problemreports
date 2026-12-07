@@ -15,7 +15,7 @@ are each environment's settings and data.
 ## The receiver
 
 ```osy
-use Osysharp.ProblemReports@0;
+use Osysharp.ProblemReports@1;
 
 // Who may report: an integration principal (another system, by its API key) holding one role.
 policy ReportsProblems => RoleGrant.Any(g => g.Member == user && g.Role == DeskRole.Reporter);
@@ -28,7 +28,7 @@ app.ProblemReports = new ProblemReportsSetup { Receiver = new DeskTickets() };
 
 // The route: PUT /api/rest/v1/problems/{key}
 app.Apis = [ new RestApi("Problems") { Route = "problems", Auth = new ApiAuth { ApiKey = true },
-  Endpoints = [ new Endpoint(ReceiveProblemReport) { Method = HttpMethod.Put, Path = "/{key}" } ] } ];
+  Endpoints = [ new Endpoint(ProblemReport.Receive) { Name = "ReceiveProblemReport", Method = HttpMethod.Put, Path = "/{key}" } ] } ];
 ```
 
 ## The reporter
@@ -37,8 +37,8 @@ The reporting side is its own kit, **`Osysharp.ProblemReports.Sending`** (`kits/
 asks for nothing it does not use: this kit reaches no host and reads no secret. A reporter uses both:
 
 ```osy
-use Osysharp.ProblemReports@0;
-use Osysharp.ProblemReports.Sending@0 { egress "*"; secret "ProblemReceiverKey"; }   // or the receiver's host
+use Osysharp.ProblemReports@1;
+use Osysharp.ProblemReports.Sending@1 { egress "*"; secret "ProblemReceiverKey"; }   // or the receiver's host
 ```
 
 and sets `app.ProblemReporting = new ProblemReportingSetup { Source = …, ReceiverUrl = Config.… };` — see its README.
@@ -53,7 +53,7 @@ and sets `app.ProblemReporting = new ProblemReportingSetup { Source = …, Recei
 | **Never given up on** | a refusal is kept in the receiver's own words and tried again on a doubling wait. A receiver that does not answer ends the pass and holds back everything owed, so while it is down it costs one call per wait |
 | **Off until configured** | with no receiver address or no key, nothing is sent and nothing fails; what is owed goes once both are set |
 | **The receiver decides** | who may report (its policy, over principals its administrator made) and what a report becomes (its `IProblemReceiver`) |
-| **A line for your page** | `ProblemReportLine(key)` says where the receiver keeps a problem, or what is owed and why |
+| **A line for your page** | `ProblemReportDelivery.Line(key)` says where the receiver keeps a problem, or what is owed and why |
 
 Reference: `osy docs http-problem-reports-kit`.
 
@@ -114,9 +114,9 @@ using Osysharp.ProblemReports;
 [Test(Observatory)]
 void a_report_without_its_title_or_under_another_key_is_refused() {
   runas (Watcher) {
-    Assert.Throws<ValidationException>(() => ReceiveProblemReport("dome-1", new ProblemReport { Key = "dome-1", Title = " " }));
-    Assert.Throws<ValidationException>(() => ReceiveProblemReport("dome-1", new ProblemReport { Key = "dome-2", Title = "The dome" }));
-    Assert.Throws<ValidationException>(() => ReceiveProblemReport(" ", new ProblemReport { Title = "The dome" }));
+    Assert.Throws<ValidationException>(() => ProblemReport.Receive("dome-1", new ProblemReport { Key = "dome-1", Title = " " }));
+    Assert.Throws<ValidationException>(() => ProblemReport.Receive("dome-1", new ProblemReport { Key = "dome-2", Title = "The dome" }));
+    Assert.Throws<ValidationException>(() => ProblemReport.Receive(" ", new ProblemReport { Title = "The dome" }));
   }
 }
 ```

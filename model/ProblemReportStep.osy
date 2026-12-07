@@ -1,0 +1,15 @@
+namespace Osysharp.ProblemReports;
+
+/// One step of a problem, as its reporter recorded it.
+public class ProblemReportStep {
+  /// The reporter's id for the step — a report that carries it again adds nothing.
+  public string Id = "";
+  /// "Opened", "Recurred", "Triaged", "FixCommitted", "Released", "VerifiedGone", "Regressed" — the reporter's word.
+  public string Kind = "";
+  public DateTime At;
+  /// Who took it, in kind: "Person", "Agent", "Platform".
+  public string Actor = "";
+  /// Who took it, by name.
+  public string? By;
+  public string? Detail;
+}

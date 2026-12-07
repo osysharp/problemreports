@@ -1,0 +1,11 @@
+namespace Osysharp.ProblemReports;
+
+/// What a receiver answers a report with.
+public class ProblemReportReceipt {
+  /// The receiver's own name for the record the problem is on — a ticket number, an issue id.
+  public string Reference = "";
+  /// Whether this report made the record (the first report of its key).
+  public bool Created;
+  /// Where the receiver shows it.
+  public string Link = "";
+}

@@ -1,0 +1,9 @@
+namespace Osysharp.ProblemReports;
+
+/// `app.ProblemReports = new ProblemReportsSetup { Receiver = … };` — what a received report becomes. (The reporting side
+/// is `app.ProblemReporting`, in Osysharp.ProblemReports.Sending.)
+[AppSetting("ProblemReports")]
+public class ProblemReportsSetup {
+  /// What a received report becomes. Null: this app takes no reports, and `ProblemReport.Receive` refuses each one.
+  public IProblemReceiver? Receiver;
+}

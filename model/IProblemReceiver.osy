@@ -1,0 +1,9 @@
+namespace Osysharp.ProblemReports;
+
+/// What a received report becomes. Implemented by the receiving app; it runs as the caller, inside the request, after
+/// the kit has checked the key and the title.
+public interface IProblemReceiver {
+  /// Keep `report` — make its record the first time its key is reported, update it every time after — and answer
+  /// where it is. A report seen before (the same key, the same steps) must change nothing twice.
+  ProblemReportReceipt Receive(ProblemReport report);
+}
