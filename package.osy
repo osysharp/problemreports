@@ -17,11 +17,11 @@
 //   for the receiver's host and the secret `ProblemReceiverKey`: owed first, sent later from the reporter's own schedule,
 //   retried on a widening wait and never given up on, off until the receiver's address and key are set.
 package Osysharp.ProblemReports {
-  version     "1.0.0";
-  minPlatform "0.28.0";
+  version     "1.1.0";
+  minPlatform "0.29.4";
   summary     "problem reports between apps — the wire and the receiving side: a reporter sends each problem it sees, by its own key, as it now is (evidence, occurrences, its steps from triaged to verified gone), in one PUT with an API key, and the receiver keeps one record per key; the receiver decides who may report and what a report becomes. The reporting side is Osysharp.ProblemReports.Sending.";
   model "model/**/*.osy";
   layout "Osysharp.ProblemReports" members;
-  use Osysharp.Identity@0;
+  use Osysharp.Identity@1;
   tests "tests";
 }
