@@ -11,8 +11,8 @@ partial entity RoleGrant { security { allow read when IsAuthenticated; } }
 /// Somebody — or something — that signs in.
 entity Person : Principal {
   security {
-    allow read when IsAuthenticated || IsAuthenticator;
-    allow create when IsAuthenticator;
+    allow read when IsAuthenticated || RoleGrant.IsAuthenticator;
+    allow create when RoleGrant.IsAuthenticator;
   }
 }
 
