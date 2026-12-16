@@ -1,0 +1,12 @@
+namespace Osysharp.ProblemReports.Sending;
+
+/// What `ProblemReportDelivery.TakeReceiverKey` answers: whether the key was kept, the enrolment address's status, and a
+/// sentence for the reporter's own page. Never the key, nor anything worked out from it.
+public class ProblemReceiverKeyTaken {
+  /// Whether the answer's key is now the secret `ProblemReceiverKey`.
+  public bool Taken;
+  /// The HTTP status the enrolment address answered.
+  public int Status;
+  /// What happened, in a sentence that quotes nothing of the answer.
+  public string Message = "";
+}

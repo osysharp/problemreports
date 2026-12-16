@@ -33,6 +33,18 @@ ProblemReportDelivery.SendOwed();          // from your own schedule
 | **Off until configured** | with no `ReceiverUrl` or no value for `ProblemReceiverKey`, nothing is sent and nothing fails; what is owed goes once both are set |
 | **A line for your page** | `ProblemReportDelivery.Line(key)` says where the receiver keeps a problem, or what is owed and why; `ProblemReportDelivery` is the log, read under `ReadsProblemReports` |
 
+## Taking the key from an enrolment answer
+
+A receiver that enrols reporters answers its key instead of having a person paste it. Post the enrolment and the key
+goes straight from the answer into `ProblemReceiverKey`:
+
+```osy
+var taken = ProblemReportDelivery.TakeReceiverKey(enrolmentUrl, body);   // under SendsProblemReports
+// taken.Taken, taken.Status, taken.Message — never the key
+```
+
+A refusal keeps nothing and leaves a key already set as it was. A key set by hand keeps working as before.
+
 Reference: `osy docs http-problem-reports-kit`.
 
 ## Examples

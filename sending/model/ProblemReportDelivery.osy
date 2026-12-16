@@ -38,6 +38,30 @@ entity ProblemReportDelivery {
     return ReceiverAddress() != "" && Security.IsSecretSet("ProblemReceiverKey");
   }
 
+  /// Enrol with a receiver: POST `body` to its enrolment address `url` and keep the answer's `key` field as the secret
+  /// `ProblemReceiverKey`, which every report after it is sent with. The key goes from the answer straight into the
+  /// secret: it is never an Osy# value, a log line or a trace, and the answer here holds only whether it was kept. A
+  /// refusal (not 2xx) keeps nothing and leaves any key already set as it was. A 2xx answer with no `key` text field, or
+  /// one that is not JSON, keeps nothing and fails, naming the answer's fields, never their values.
+  [Authorize(SendsProblemReports)]
+  [SuppressWarning("reliability-outbound-call-unguarded")]
+  public static ProblemReceiverKeyTaken TakeReceiverKey(string url, string body, Dictionary<string, string>? headers = null) {
+    var response = Http.PostToSecrets(url, body, "application/json", headers,
+      new Dictionary<string, string> { ["key"] = "ProblemReceiverKey" });
+    if (!response.IsSuccess) {
+      return new ProblemReceiverKeyTaken {
+        Taken = false,
+        Status = response.StatusCode,
+        Message = $"The enrolment address answered HTTP {response.StatusCode}, so no receiver key was kept."
+      };
+    }
+    return new ProblemReceiverKeyTaken {
+      Taken = true,
+      Status = response.StatusCode,
+      Message = "The receiver's key was kept; reports are sent with it from the next pass."
+    };
+  }
+
   /// Mark the problem `key` as owed a report — call it wherever the problem moves. Idempotent: a problem already owed
   /// stays owed once.
   [Authorize(SendsProblemReports)]
